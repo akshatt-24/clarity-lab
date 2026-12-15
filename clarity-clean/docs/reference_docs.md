@@ -1,0 +1,11 @@
+# References
+- FastAPI: https://fastapi.tiangolo.com
+- Clerk backend JWT verification: https://clerk.com/docs/backend-requests/manual-jwt
+- PyJWT JWKS client: https://pyjwt.readthedocs.io
+- Qdrant: https://qdrant.tech/documentation
+- fastembed: https://github.com/qdrant/fastembed
+- Groq API: https://console.groq.com/docs
+- Gemini API: https://ai.google.dev/gemini-api/docs
+- Render blueprints: https://render.com/docs/blueprint-spec
+- Neon Postgres: https://neon.tech/docs
+- Knowledge base: `data/knowledge_base/*.md` (hand-written plain-language notes)

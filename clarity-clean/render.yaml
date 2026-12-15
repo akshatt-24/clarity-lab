@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: claritylab-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DATABASE_URL        # Neon connection string
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CLERK_ISSUER        # e.g. https://example-12.clerk.accounts.dev
+        sync: false
+      - key: CORS_ORIGINS        # your Vercel URL, e.g. https://clarity-lab.vercel.app
+        sync: false
