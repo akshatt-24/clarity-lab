@@ -196,14 +196,14 @@ export default function AuthPage() {
             <div className="mt-8 text-center">
               <h2 className="text-xl font-semibold text-white">Health Insights,<br />Made Clear</h2>
               <p className="mt-3 text-sm leading-relaxed text-white/75 max-w-[220px] mx-auto">
-                Upload reports · Get clinical context · Track your biomarkers over time
+                Upload reports · Get plain-English explanations · Track your biomarkers over time
               </p>
             </div>
           </div>
 
           {/* Bottom trust badges */}
           <div className="relative flex flex-wrap gap-2">
-            {["Clinical-grade AI", "HIPAA-aware", "Private by design"].map((tag) => (
+            {["AI-assisted", "Educational use only", "Per-user data"].map((tag) => (
               <span key={tag} className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur-sm">
                 {tag}
               </span>

@@ -156,5 +156,6 @@ google-credentials.json
 
 uploads/
 output/
-sample_reports/
 *.pdf
+!docs/samples/*.pdf
+!frontend/public/samples/*.pdf

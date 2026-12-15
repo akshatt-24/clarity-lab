@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, FileText, Grid2X2, MessageSquare, Settings } from "lucide-react";
+import { BarChart3, FileText, Grid2X2, Settings } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 
 const navItems = [
   { href: "/dashboard",            label: "Dashboard",   icon: Grid2X2 },
   { href: "/dashboard/reports",    label: "Reports",     icon: FileText },
   { href: "/dashboard/analytics",  label: "Analytics",   icon: BarChart3 },
-  { href: "/dashboard/ask",        label: "Ask Clarity", icon: MessageSquare },
   { href: "/dashboard/settings",   label: "Settings",    icon: Settings },
 ];
 
@@ -45,7 +44,7 @@ export default function Sidebar() {
       {/* Footer */}
       <div className="border-t border-white/50 px-5 py-4">
         <p className="text-xs font-medium text-[#8a97aa]">Clarity Lab · MVP</p>
-        <p className="mt-0.5 text-xs text-[#a8b4c4]">Connect Clerk to go live</p>
+        <p className="mt-0.5 text-xs text-[#a8b4c4]">Educational use only, not medical advice</p>
       </div>
     </aside>
   );

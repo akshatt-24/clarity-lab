@@ -22,7 +22,7 @@ class User(Base):
     email = Column(
         String,
         unique=True,
-        nullable=False
+        nullable=True
     )
 
     full_name = Column(String)

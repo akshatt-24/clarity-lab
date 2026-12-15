@@ -2,7 +2,10 @@ from backend.app.schemas.biomarker import (
     Biomarker
 )
 
+import logging
 import re
+
+logger = logging.getLogger(__name__)
 
 # " 5.30 " -> 5.30 
 def clean_value(
@@ -122,15 +125,11 @@ def validate_biomarkers(
             biomarker.status
         )
 
-        biomarker.test_name = normalize_name(
-            biomarker.test_name
-        )
+        biomarker.test_name = re.sub(r"\s+", " ", biomarker.test_name.strip())
 
         if not biomarker.test_name:
 
-            print(
-                "Skipping empty biomarker name."
-            )
+            logger.info("Skipping empty biomarker name.")
 
             continue
 
@@ -138,10 +137,7 @@ def validate_biomarkers(
             biomarker.value
         ):
 
-            print(
-                f"Skipping parser artifact: "
-                f"{biomarker.test_name}"
-            )
+            logger.info("Skipping parser artifact: %s", biomarker.test_name)
 
             continue
 
@@ -153,9 +149,6 @@ def validate_biomarkers(
         valid
     )
 
-    print(
-        f"Validator kept "
-        f"{len(valid)}/{len(biomarkers)} biomarkers."
-    )
+    logger.info("Validator kept %d/%d biomarkers.", len(valid), len(biomarkers))
 
     return valid

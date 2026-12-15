@@ -1,9 +1,11 @@
 type Biomarker = {
   test_name?: string;
+  value?: string | number;
+  reference_range?: string | null;
   status?: string;
-  explanation?: string;
-  possible_causes?: string[];
-  questions_to_ask?: string[];
+  explanation?: string | null;
+  possible_causes?: string[] | null;
+  questions_to_ask?: string[] | null;
 };
 
 type Props = { biomarker: Biomarker };
@@ -18,8 +20,14 @@ export default function AttentionCard({ biomarker }: Props) {
         </span>
       </div>
 
+      {biomarker.value !== undefined && (
+        <p className="mt-2 text-xs font-medium text-[#0e1d38]">
+          {biomarker.value}
+          {biomarker.reference_range ? ` · reference ${biomarker.reference_range}` : ""}
+        </p>
+      )}
       <p className="mt-3 text-xs leading-relaxed text-[#5a6b86]">
-        {biomarker.explanation ?? "This marker needs review with clinical context."}
+        {biomarker.explanation ?? "Please review this result with your doctor."}
       </p>
 
       {!!biomarker.possible_causes?.length && (

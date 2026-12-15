@@ -1,36 +1,25 @@
 from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base
-from sqlalchemy.orm import sessionmaker
-from pathlib import Path
-from dotenv import load_dotenv
-import os
+from sqlalchemy.orm import declarative_base, sessionmaker
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-load_dotenv(BASE_DIR / ".env")
+from backend.app.core.config import settings
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+url = settings.database_url
+if url.startswith("postgres://"):
+    url = "postgresql://" + url[len("postgres://"):]
 
-print("DATABASE_URL =", DATABASE_URL)
 engine = create_engine(
-    DATABASE_URL,
-    echo=True
+    url,
+    echo=settings.sql_echo,
+    pool_pre_ping=True,
+    connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
 )
-
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine
-)
-
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 
 def get_db():
-
     db = SessionLocal()
-
     try:
         yield db
-
     finally:
         db.close()

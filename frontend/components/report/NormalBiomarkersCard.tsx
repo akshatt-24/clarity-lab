@@ -3,9 +3,8 @@ type Props = { biomarkers: Biomarker[] };
 
 export default function NormalBiomarkersCard({ biomarkers }: Props) {
   return (
-    <div className="glass-card hover-glow rounded-xl p-5">
-      <h2 className="text-sm font-semibold text-[#0e1d38]">Normal Biomarkers</h2>
-      <div className="mt-3 space-y-2">
+    <div>
+      <div className="space-y-2">
         {biomarkers.map((item, index) => (
           <div
             key={`${item.test_name ?? "marker"}-${index}`}

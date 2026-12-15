@@ -1,4 +1,3 @@
-from uuid import UUID
 from pydantic import BaseModel
 
 
@@ -26,7 +25,7 @@ class SavedBiomarker(BaseModel):
 
 class ReportDetail(BaseModel):
 
-    report_id: UUID
+    report_id: str
 
     summary: str
 

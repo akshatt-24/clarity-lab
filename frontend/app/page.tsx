@@ -14,7 +14,7 @@ const featureCards = [
   },
   {
     title: "Expert-Backed Analysis",
-    body: "Reports are interpreted using clinical reference ranges and trusted medical context.",
+    body: "Each value is checked against the reference range printed on your report.",
     icon: Sparkles,
     gradient: "from-[#1f8068] to-[#28893e]",
     glow: "hover-glow-teal",
@@ -31,12 +31,12 @@ const featureCards = [
 const steps = [
   ["Create Account", "Sign up in seconds"],
   ["Upload Report", "Take a photo or upload an image"],
-  ["Data Matched", "Values checked against clinical ranges"],
+  ["Data Matched", "Values checked against your report's ranges"],
   ["Review Results", "Get clear, actionable insights"],
 ];
 
 const trustBadges = [
-  "HIPAA-aware design",
+  "Educational use only",
   "End-to-End Encryption",
   "Privacy First",
 ];
@@ -64,7 +64,7 @@ export default function Home() {
         <div className="mx-auto max-w-[700px]">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#2f7de8]/20 bg-[#2f7de8]/08 px-4 py-1.5 text-xs font-semibold text-[#2f7de8]">
             <ShieldCheck size={13} strokeWidth={2.4} />
-            Clinical-grade AI · HIPAA-aware design
+            AI-assisted · Educational, not medical advice
           </span>
           <h1 className="mt-5 text-3xl font-semibold leading-[1.18] tracking-[-0.02em] text-[#0e1d38] sm:text-4xl lg:text-5xl">
             Your Health Reports,
@@ -96,7 +96,7 @@ export default function Home() {
             </div>
             <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-white/80 px-5 py-2.5 text-sm text-[#5a6b86] shadow-md backdrop-blur">
               <ShieldCheck size={16} className="text-[#1f8068]" />
-              Clinical reference ranges matched in seconds
+              Reference ranges matched in seconds
             </div>
           </div>
         </div>
@@ -130,7 +130,7 @@ export default function Home() {
         <div className="mx-auto max-w-[1240px] px-6 sm:px-10 lg:px-12">
           <div className="text-center">
             <h2 className="text-2xl font-semibold tracking-tight text-[#0e1d38] sm:text-3xl">How It Works</h2>
-            <p className="mt-3 text-base text-[#5a6b86]">Simple, secure, and designed for everyone</p>
+            <p className="mt-3 text-base text-[#5a6b86]">Simple and designed for everyone</p>
           </div>
           <div className="mt-10 grid gap-5 lg:grid-cols-4">
             {steps.map(([title, body], index) => (

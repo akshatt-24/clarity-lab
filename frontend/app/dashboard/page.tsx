@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReportViewer from "@/components/report/ReportViewer";
-import { ClarityReport } from "@/lib/api/reports";
+import { ClarityReport, ReportHistoryItem, getReports } from "@/lib/api/reports";
 
-import { AlertCircle, Clock3, FileText } from "lucide-react";
+import { CalendarDays, Clock3, FileText } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import UploadCard from "@/components/report/UploadCard";
 
@@ -12,18 +12,30 @@ import { useUser } from "@clerk/nextjs";
 
 
 
-const stats = [
-  { label: "Total Reports",  value: "0", sub: "Reports analyzed",  icon: FileText,    gradient: "from-[#2f7de8] to-[#1a5eb8]", glow: "hover-glow" },
-  { label: "Recent Uploads", value: "0", sub: "This month",         icon: Clock3,      gradient: "from-[#1f8068] to-[#28893e]", glow: "hover-glow-teal" },
-  { label: "Flagged Items",  value: "0", sub: "Needs attention",    icon: AlertCircle, gradient: "from-[#f07c00] to-[#d96b00]", glow: "hover-glow-orange" },
-];
-
-
 export default function Dashboard() {
   const [report, setReport] =
   useState<ClarityReport | null>(null);
 
   const { user } = useUser();
+  const [history, setHistory] = useState<ReportHistoryItem[]>([]);
+
+  useEffect(() => {
+    getReports().then(setHistory).catch(() => setHistory([]));
+  }, [report]);
+
+  const stats = useMemo(() => {
+    const now = new Date();
+    const thisMonth = history.filter((r) => {
+      const d = new Date(r.uploaded_at);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
+    const last = history[0] ? new Date(history[0].uploaded_at).toLocaleDateString() : "—";
+    return [
+      { label: "Total Reports", value: String(history.length), sub: "Reports analyzed", icon: FileText, gradient: "from-[#2f7de8] to-[#1a5eb8]", glow: "hover-glow" },
+      { label: "This Month", value: String(thisMonth), sub: "Uploaded this month", icon: CalendarDays, gradient: "from-[#1f8068] to-[#28893e]", glow: "hover-glow-teal" },
+      { label: "Last Upload", value: last, sub: "Most recent report", icon: Clock3, gradient: "from-[#f07c00] to-[#d96b00]", glow: "hover-glow-orange" },
+    ];
+  }, [history]);
 
   return (
     <DashboardLayout>
@@ -57,7 +69,10 @@ export default function Dashboard() {
 
         <div className="mt-9">
           <h2 className="text-base font-semibold text-[#0e1d38]">Upload New Report</h2>
-          <p className="mt-1 text-sm text-[#5a6b86]">Supports JPG, PNG, and PDF formats</p>
+          <p className="mt-1 text-sm text-[#5a6b86]">PDF reports with CBC or HbA1c results. No report handy?{" "}
+            <a className="font-semibold text-[#2f7de8] hover:underline" href="/samples/sample_cbc_report.pdf" download>CBC sample</a>
+            {" · "}
+            <a className="font-semibold text-[#2f7de8] hover:underline" href="/samples/sample_hba1c_report.pdf" download>HbA1c sample</a></p>
           <UploadCard
               onUploadComplete={setReport}
             />

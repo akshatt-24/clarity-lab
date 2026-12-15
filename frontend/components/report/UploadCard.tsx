@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { CheckCircle2, FileUp, Loader2, Upload } from "lucide-react";
-import { uploadReport } from "@/lib/api/reports";
+import { ClarityReport, uploadReport } from "@/lib/api/reports";
+import { errorMessage } from "@/lib/api/client";
 
 interface UploadCardProps {
     onUploadComplete?: (report: ClarityReport) => void;
@@ -16,7 +17,7 @@ export default function UploadCard({ onUploadComplete }: UploadCardProps) {
 
   async function uploadFile() {
     if (!file) {
-      setError("Choose a JPG, PNG, or PDF report first.");
+      setError("Choose a PDF report first.");
       return;
     }
     setLoading(true);
@@ -26,8 +27,8 @@ export default function UploadCard({ onUploadComplete }: UploadCardProps) {
       onUploadComplete?.(report);
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch {
-      setError("Upload failed. Make sure FastAPI is running on localhost:8000.");
+    } catch (err) {
+      setError(errorMessage(err, "Upload failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -43,7 +44,7 @@ export default function UploadCard({ onUploadComplete }: UploadCardProps) {
           ref={fileInputRef}
           id="report-upload"
           type="file"
-          accept=".jpg,.jpeg,.png,.pdf"
+          accept=".pdf,application/pdf"
           className="sr-only"
           onChange={(event) => {
             setFile(event.target.files?.[0] ?? null);
@@ -55,7 +56,7 @@ export default function UploadCard({ onUploadComplete }: UploadCardProps) {
         </span>
         <h3 className="mt-5 text-base font-semibold text-[#0e1d38]">Upload Health Report</h3>
         <p className="mt-2 text-sm text-[#5a6b86]">Drag and drop or click to browse</p>
-        <p className="mt-3 text-xs font-medium text-[#8a97aa]">Supports: JPG · PNG · PDF</p>
+        <p className="mt-3 text-xs font-medium text-[#8a97aa]">PDF only · text-based CBC and HbA1c reports · max 5 MB</p>
         {file && (
           <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#2f7de8]/10 px-4 py-1.5 text-xs font-semibold text-[#2f7de8]">
             <FileUp size={13} />

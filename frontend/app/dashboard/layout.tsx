@@ -25,7 +25,7 @@ export default async function DashboardLayout({
           </span>
         </div>
 
-        <UserButton afterSignOutUrl="/auth" />
+        <UserButton />
       </div>
 
       {children}

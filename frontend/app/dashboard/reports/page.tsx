@@ -6,13 +6,14 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
-import { Calendar,  FileText, Filter, Search } from "lucide-react";
+import { Calendar, FileText, Search, Trash2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ReportViewer from "@/components/report/ReportViewer";
 import UploadCard from "@/components/report/UploadCard";
 import {
   ClarityReport,
   ReportHistoryItem,
+  deleteReport,
   getReports,
 } from "@/lib/api/reports";
 
@@ -21,7 +22,6 @@ export default function ReportsPage() {
   const [query, setQuery]   = useState("");
   const [report, setReport] = useState<ClarityReport | null>(null);
   const [reports, setReports] = useState<ReportHistoryItem[]>([]);
-  console.log("REPORT STATE:", reports);
   const [loadingReports, setLoadingReports] = useState(true);
 
   const filteredReports = useMemo(
@@ -29,12 +29,17 @@ export default function ReportsPage() {
     [reports, query]
   );
 
+  async function remove(id: string) {
+    if (!window.confirm("Delete this report and its results?")) return;
+    await deleteReport(id);
+    setReports((prev) => prev.filter((r) => r.id !== id));
+  }
+
   useEffect(() => {
   async function loadReports() {
     try {
       const data = await getReports();
 
-      console.log("REPORT DATA:", data);
 
       setReports(data);
     } catch (err) {
@@ -66,10 +71,6 @@ export default function ReportsPage() {
               className="w-full bg-transparent text-sm text-[#0e1d38] outline-none placeholder:text-[#a8b4c4]"
             />
           </label>
-          <button className="ghost-button focus-ring flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#0e1d38]">
-            <Filter size={15} />
-            Filter
-          </button>
         </div>
 
         {/* Report list */}
@@ -103,13 +104,21 @@ export default function ReportsPage() {
                 </div>
                 <div className="mt-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5a6b86]">
-                    {item.summary.slice(0, 70)}...
+                    {item.summary.length > 70 ? `${item.summary.slice(0, 70)}…` : item.summary}
                   </span>
                 </div>
               </div>
               <Link href={`/dashboard/reports/${item.id}`} className="shrink-0 text-xs font-semibold text-[#2f7de8] hover:underline">
                 View →
               </Link>
+              <button
+                type="button"
+                aria-label="Delete report"
+                onClick={() => remove(item.id)}
+                className="shrink-0 text-[#8a97aa] hover:text-[#e53e3e]"
+              >
+                <Trash2 size={16} />
+              </button>
             </article>
           ))
         )}

@@ -1,38 +1,28 @@
-﻿import api from "./client";
+import api from "./client";
 
 export interface Biomarker {
   test_name: string;
-  value: string;
+  value: string | number;
   unit?: string;
-  reference_range?: string;
+  reference_range?: string | null;
   status: string;
-
-  explanation?: string;
-  possible_causes?: string[];
-  questions_to_ask?: string[];
-
-  disclaimer?: string;
+  explanation?: string | null;
+  possible_causes?: string[] | null;
+  questions_to_ask?: string[] | null;
+  disclaimer?: string | null;
 }
 
 export interface ClarityReport {
   report_id: string;
-
   summary: string;
-
   normal_count: number;
   low_count: number;
   high_count: number;
-
   biomarkers: Biomarker[];
-
   attention_required: Biomarker[];
-
   normal_biomarkers: Biomarker[];
 }
 
-/*
-Report history item
-*/
 export interface ReportHistoryItem {
   id: string;
   file_name: string;
@@ -40,44 +30,37 @@ export interface ReportHistoryItem {
   uploaded_at: string;
 }
 
-export async function uploadReport(
-  file: File
-): Promise<ClarityReport> {
+export interface TrendPoint {
+  date: string;
+  value: number;
+  status: string;
+  report_id: string;
+}
 
+export interface BiomarkerTrend {
+  test_name: string;
+  reference_range: string | null;
+  points: TrendPoint[];
+}
+
+export async function uploadReport(file: File): Promise<ClarityReport> {
   const formData = new FormData();
-
   formData.append("file", file);
-
-  const response = await api.post(
-    "/reports/upload",
-    formData
-  );
-
-  return response.data;
+  return (await api.post("/reports/upload", formData)).data;
 }
 
-/*
-Fetch report history
-*/
 export async function getReports(): Promise<ReportHistoryItem[]> {
-
-  const response = await api.get(
-    "/reports/history"
-  );
-
-  return response.data;
+  return (await api.get("/reports/history")).data;
 }
 
-/*
-Fetch one report
-*/
-export async function getReport(
-  reportId: string
-): Promise<ClarityReport> {
+export async function getReport(reportId: string): Promise<ClarityReport> {
+  return (await api.get(`/reports/${reportId}`)).data;
+}
 
-  const response = await api.get(
-    `/reports/${reportId}`
-  );
+export async function deleteReport(reportId: string): Promise<void> {
+  await api.delete(`/reports/${reportId}`);
+}
 
-  return response.data;
+export async function getTrends(): Promise<BiomarkerTrend[]> {
+  return (await api.get("/analytics/trends")).data;
 }

@@ -1,5 +1,5 @@
+import re
 from enum import Enum
-import pdfplumber
 
 
 class ReportType(str, Enum):
@@ -9,109 +9,30 @@ class ReportType(str, Enum):
     THYROID = "thyroid"
     LIVER = "liver"
     KIDNEY = "kidney"
-    UNKNOWN = "unknown"
 
 
-CBC_KEYWORDS = {
-    "Haemoglobin",
-    "Platelet Count",
-    "RBC Count",
-    "Total W.B.C. Count",
-    "M.C.V.",
-    "M.C.H.",
-    "M.C.H.C.",
-    "RDW",
-    "PDW",
-    "MPV",
+KEYWORDS = {
+    ReportType.CBC: ["Haemoglobin", "Hemoglobin", "Platelet Count", "RBC Count",
+                     "Total W.B.C. Count", "M.C.V.", "M.C.H.", "M.C.H.C.", "RDW", "PDW", "MPV"],
+    ReportType.HBA1C: ["HBA1C", "GLYCOSYLATED", "ESTIMATED AVERAGE GLUCOSE"],
+    ReportType.LIPID: ["CHOLESTEROL", "HDL", "LDL", "TRIGLYCERIDES", "VLDL"],
+    ReportType.THYROID: ["TSH", "T3", "T4", "FREE T4"],
+    ReportType.LIVER: ["SGOT", "SGPT", "AST", "ALT", "BILIRUBIN", "ALBUMIN"],
+    ReportType.KIDNEY: ["CREATININE", "UREA", "BUN", "URIC ACID"],
 }
-
-HBA1C_KEYWORDS = {
-    "HBA1C",
-    "GLYCOSYLATED",
-    "ESTIMATED AVERAGE GLUCOSE",
-    "EAG",
-}
-
-LIPID_KEYWORDS = {
-    "CHOLESTEROL",
-    "HDL",
-    "LDL",
-    "TRIGLYCERIDES",
-    "VLDL",
-}
-
-THYROID_KEYWORDS = {
-    "TSH",
-    "T3",
-    "T4",
-    "FREE T4",
-}
-
-LIVER_KEYWORDS = {
-    "SGOT",
-    "SGPT",
-    "AST",
-    "ALT",
-    "BILIRUBIN",
-    "ALBUMIN",
-}
-
-KIDNEY_KEYWORDS = {
-    "CREATININE",
-    "UREA",
-    "BUN",
-    "URIC ACID",
-}
+# Minimum distinct keywords needed before a type counts as present.
+MIN_SCORE = {ReportType.CBC: 3, ReportType.HBA1C: 1}
 
 
-def extract_text(pdf_path):
-
-    text = []
-
-    with pdfplumber.open(pdf_path) as pdf:
-
-        for page in pdf.pages:
-
-            page_text = page.extract_text()
-
-            if page_text:
-
-                text.append(page_text)
-
-    return "\n".join(text).upper()
+def _score(text: str, keywords) -> int:
+    # Whole-token match, so "ALT" does not match inside "HEALTH".
+    return sum(
+        1 for k in keywords
+        if re.search(r"(?<![A-Z0-9])" + re.escape(k.upper()) + r"(?![A-Z0-9])", text)
+    )
 
 
-def keyword_score(text, keywords):
-
-    score = 0
-
-    for keyword in keywords:
-
-        if keyword.upper() in text:
-
-            score += 1
-
-    return score
-
-
-def detect_report_type(pdf_path):
-
-    text = extract_text(pdf_path)
-
-    scores = {
-        ReportType.CBC: keyword_score(text, CBC_KEYWORDS),
-        ReportType.HBA1C: keyword_score(text, HBA1C_KEYWORDS),
-        ReportType.LIPID: keyword_score(text, LIPID_KEYWORDS),
-        ReportType.THYROID: keyword_score(text, THYROID_KEYWORDS),
-        ReportType.LIVER: keyword_score(text, LIVER_KEYWORDS),
-        ReportType.KIDNEY: keyword_score(text, KIDNEY_KEYWORDS),
-    }
-
-    report_type = max(scores, key=scores.get)
-
-    if scores[report_type] == 0:
-        report_type = ReportType.UNKNOWN
-
-    print(f"Detected Report Type : {report_type.value}")
-
-    return report_type
+def detect_report_types(text: str) -> list[ReportType]:
+    """Every report type found in the text (a PDF may hold several panels)."""
+    text = text.upper()
+    return [t for t, kw in KEYWORDS.items() if _score(text, kw) >= MIN_SCORE.get(t, 2)]

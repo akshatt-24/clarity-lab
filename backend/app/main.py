@@ -1,45 +1,42 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api.routes.reports import (
-    router as reports_router
-)
+import backend.app.models  # noqa: F401  (registers the tables)
+from backend.app.api.routes.analytics import router as analytics_router
+from backend.app.api.routes.reports import router as reports_router
+from backend.app.core.config import settings
+from backend.app.db.database import Base, engine
 
-app = FastAPI(title="ClarityLab API",
-              version="0.1.0"  
-            )
-origins = [
-    "http://localhost:3000",
-]
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(title="ClarityLab API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
-
-    allow_methods=["*"],
-
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+app.include_router(reports_router)
+app.include_router(analytics_router)
 
-app.include_router(
-    reports_router
-)
 
 @app.get("/")
 def root():
-    
-    return {
-        "message": "ClarityLab API Running"
-    }
-    
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000"
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    return {"message": "ClarityLab API running"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
