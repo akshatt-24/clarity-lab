@@ -114,7 +114,6 @@ test-results/
 # =========================
 # AI / ML
 # =========================
-models/
 checkpoints/
 weights/
 *.pt
@@ -124,8 +123,6 @@ weights/
 *.ckpt
 
 # Large datasets
-data/
-datasets/
 
 # =========================
 # MEDIAPIPE / CV OUTPUTS
@@ -156,3 +153,8 @@ secrets/
 credentials/
 service-account.json
 google-credentials.json
+
+uploads/
+output/
+sample_reports/
+*.pdf
