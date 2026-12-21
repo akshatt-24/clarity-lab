@@ -19,7 +19,7 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: CLERK_ISSUER        # e.g. https://example-12.clerk.accounts.dev
+      - key: CLERK_PUBLISHABLE_KEY   # same key as the frontend
         sync: false
       - key: CORS_ORIGINS        # your Vercel URL, e.g. https://clarity-lab.vercel.app
         sync: false

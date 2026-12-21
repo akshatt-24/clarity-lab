@@ -20,7 +20,9 @@ bearer = HTTPBearer(auto_error=False)
 
 @lru_cache
 def _jwk_client() -> PyJWKClient:
-    return PyJWKClient(f"{settings.clerk_issuer}/.well-known/jwks.json", cache_keys=True)
+    url = f"{settings.clerk_issuer}/.well-known/jwks.json"
+    logger.info("Clerk JWKS URL: %s", url)
+    return PyJWKClient(url, cache_keys=True, headers={"User-Agent": "claritylab-api"})
 
 
 def _signing_key(token: str):
@@ -32,10 +34,14 @@ def _get_or_create(db: Session, clerk_id: str) -> User:
     if user:
         return user
     try:
-        return create_user(db, clerk_id=clerk_id, email=None)
-    except IntegrityError:  # two first requests raced
+        # Placeholder email: works with databases created before email became optional.
+        return create_user(db, clerk_id=clerk_id, email=f"{clerk_id}@users.claritylab.local")
+    except IntegrityError:
         db.rollback()
-        return get_by_clerk_id(db, clerk_id)
+        user = get_by_clerk_id(db, clerk_id)  # two first requests may have raced
+        if user is None:
+            raise
+        return user
 
 
 def get_current_user(
@@ -55,11 +61,13 @@ def get_current_user(
             algorithms=["RS256"],
             issuer=settings.clerk_issuer,
             options={"require": ["exp", "sub"], "verify_aud": False},
+            leeway=30,  # tolerate small clock differences
         )
     except Exception as exc:
-        logger.info("Rejected token: %s", type(exc).__name__)
+        logger.warning("Rejected token: %s: %s", type(exc).__name__, exc)
         raise HTTPException(401, "Invalid or expired token")
     azp = claims.get("azp")
     if azp and azp.rstrip("/") not in settings.cors_origins:
+        logger.warning("Rejected token: azp %r is not in CORS_ORIGINS %s", azp, settings.cors_origins)
         raise HTTPException(401, "Invalid token origin")
     return _get_or_create(db, claims["sub"])

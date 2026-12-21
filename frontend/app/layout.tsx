@@ -25,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider signInUrl="/auth" signUpUrl="/auth">
       <AuthBridge />
       <html
         lang="en"

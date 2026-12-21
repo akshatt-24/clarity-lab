@@ -71,7 +71,7 @@ def _llm_explanations(abnormal) -> dict[str, dict]:
             if isinstance(i, dict) and "test_name" in i
         }
     except (LLMUnavailable, KeyError, TypeError, ValueError) as exc:
-        logger.warning("LLM explanations unavailable (%s); using fallback text", type(exc).__name__)
+        logger.warning("LLM explanations unavailable (%s: %s); using fallback text", type(exc).__name__, exc)
         return {}
 
 

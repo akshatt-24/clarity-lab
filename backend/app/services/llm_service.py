@@ -22,13 +22,47 @@ def _gemini():
     return genai.Client(api_key=settings.gemini_api_key)
 
 
-def _call_groq(prompt: str) -> str:
+DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+_SKIP = ("whisper", "guard", "tts", "orpheus", "playai", "embed", "safeguard", "distil")
+_groq_model: str | None = None
+
+
+def pick_groq_model(ids: list[str]) -> str | None:
+    """Best general chat model among the ids your Groq account can use."""
+    chat = [i for i in ids if not any(w in i.lower() for w in _SKIP)]
+    for wanted in (("llama", "70b"), ("llama",), ("gpt-oss",), ("qwen",), ("",)):
+        for i in chat:
+            if all(w in i.lower() for w in wanted):
+                return i
+    return None
+
+
+def _groq_complete(model: str, prompt: str, json_mode: bool = True) -> str:
+    kwargs = {"response_format": {"type": "json_object"}} if json_mode else {}
     r = _groq().chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.2,
+        model=model, messages=[{"role": "user", "content": prompt}], temperature=0.2, **kwargs
     )
     return r.choices[0].message.content
+
+
+def _call_groq(prompt: str) -> str:
+    """Uses GROQ_MODEL if set; if the model is unavailable, picks one your key can use."""
+    global _groq_model
+    from groq import BadRequestError, NotFoundError
+
+    model = _groq_model or settings.groq_model or DEFAULT_GROQ_MODEL
+    try:
+        try:
+            return _groq_complete(model, prompt)
+        except BadRequestError:  # model without JSON mode
+            return _groq_complete(model, prompt, json_mode=False)
+    except NotFoundError:
+        found = pick_groq_model([m.id for m in _groq().models.list().data])
+        if not found or found == model:
+            raise
+        logger.warning("Groq model %s is unavailable; using %s", model, found)
+        _groq_model = found
+        return _groq_complete(found, prompt, json_mode=False)
 
 
 def _call_gemini(prompt: str) -> str:
@@ -46,5 +80,5 @@ def generate_text(prompt: str) -> str:
         try:
             return call(prompt)
         except Exception as exc:
-            logger.warning("LLM provider %s failed: %s", name, type(exc).__name__)
+            logger.warning("LLM provider %s failed: %s: %s", name, type(exc).__name__, exc)
     raise LLMUnavailable("No LLM provider available")

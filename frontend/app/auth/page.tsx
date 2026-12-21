@@ -20,6 +20,9 @@ export default function AuthPage() {
   const [name, setName]           = useState("");
   const [code, setCode]           = useState("");
   const [pendingVerification, setPendingVerification] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  // Set when sign-in needs a second step (new-device check or 2FA): which kind of code to ask for.
+  const [mfaMode, setMfaMode] = useState<"email" | "totp" | null>(null);
   const [error, setError]         = useState<string | null>(null);
   const [loading, setLoading]     = useState(false);
 
@@ -36,6 +39,41 @@ export default function AuthPage() {
     return err.longMessage || err.message || fallback;
   }
 
+  // Fills in any extra fields the Clerk dashboard marks as required (username, names),
+  // so sign-up completes whatever the instance settings are. Returns an error message or null.
+  async function fillMissingFields(): Promise<string | null> {
+    const missing = signUp.missingFields ?? [];
+    const local = (email.split("@")[0] || "user").toLowerCase().replace(/[^a-z0-9_]/g, "");
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    const params: { username?: string; firstName?: string; lastName?: string } = {};
+    if (missing.includes("username")) {
+      params.username = `${local.slice(0, 14) || "user"}${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+    if (missing.includes("first_name")) params.firstName = words[0] || local || "User";
+    if (missing.includes("last_name")) params.lastName = words.slice(1).join(" ") || "User";
+    if (Object.keys(params).length === 0) return null;
+    const { error: err } = await signUp.update(params);
+    return err ? readError(err, "Could not complete your profile.") : null;
+  }
+
+  // Activates the session. Called without trusting a possibly stale `status`:
+  // finalize() itself reports an error if the flow is not actually complete.
+  async function activate(resource: typeof signUp | typeof signIn, incomplete: string) {
+    const { error: err } = await resource.finalize({
+      navigate: ({ decorateUrl }) => {
+        window.location.href = decorateUrl("/dashboard");
+      },
+    });
+    if (err) {
+      const missing = "missingFields" in resource ? (resource.missingFields ?? []).join(", ") : "";
+      console.error("finalize failed", resource.status, err);
+      setError(
+        `${incomplete} (status: ${resource.status})` +
+          (missing ? `. Clerk still requires: ${missing}.` : `. ${readError(err, "")}`)
+      );
+    }
+  }
+
   // ── Email/password sign up: creates the account, then sends a verification code ──
   async function handleSignup() {
     setError(null);
@@ -44,7 +82,8 @@ export default function AuthPage() {
       const { error: err } = await signUp.password({
         emailAddress: email,
         password,
-        firstName: name || undefined,
+        firstName: name.trim().split(/\s+/)[0] || undefined,
+        lastName: name.trim().split(/\s+/).slice(1).join(" ") || undefined,
       });
 
       if (err) {
@@ -68,6 +107,7 @@ export default function AuthPage() {
         setError(readError(codeErr, "Couldn't send a verification code. Please try again."));
         return;
       }
+      setEmailVerified(false);
       setPendingVerification(true);
     } catch (err) {
       setError("Something went wrong. Please try again.");
@@ -78,26 +118,48 @@ export default function AuthPage() {
   }
 
   // ── Confirms the code sent to the user's email, then activates the session ──
-  async function handleVerifyEmail() {
+  async function handleVerifyMfa() {
     setError(null);
     setLoading(true);
     try {
-      const { error: err } = await signUp.verifications.verifyEmailCode({ code });
-
+      const { error: err } =
+        mfaMode === "totp"
+          ? await signIn.mfa.verifyTOTP({ code })
+          : await signIn.mfa.verifyEmailCode({ code });
       if (err) {
         setError(readError(err, "Invalid or expired verification code."));
         return;
       }
+      await activate(signIn, "Verification succeeded but sign-in is not complete");
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
 
-      if (signUp.status === "complete") {
-        await signUp.finalize({
-          navigate: ({ decorateUrl }) => {
-            window.location.href = decorateUrl("/dashboard");
-          },
-        });
-      } else {
-        setError("Verification incomplete. Please check the code and try again.");
+  async function handleVerifyEmail() {
+    if (mfaMode) return handleVerifyMfa();
+    setError(null);
+    setLoading(true);
+    try {
+      if (!emailVerified) {
+        const { error: err } = await signUp.verifications.verifyEmailCode({ code });
+        if (err) {
+          setError(readError(err, "Invalid or expired verification code."));
+          return;
+        }
+        setEmailVerified(true);
       }
+
+      const fillError = await fillMissingFields();
+      if (fillError) {
+        setError(fillError);
+        return;
+      }
+
+      await activate(signUp, "Verification succeeded but sign-up is not complete");
     } catch (err) {
       setError("Something went wrong. Please try again.");
       console.error(err);
@@ -121,15 +183,27 @@ export default function AuthPage() {
         return;
       }
 
-      if (signIn.status === "complete") {
-        await signIn.finalize({
-          navigate: ({ decorateUrl }) => {
-            window.location.href = decorateUrl("/dashboard");
-          },
-        });
-      } else {
-        setError("Additional verification is required to sign in.");
+      if (signIn.status === "needs_client_trust" || signIn.status === "needs_second_factor") {
+        const strategies = (signIn.supportedSecondFactors ?? []).map((f) => f.strategy);
+        if (strategies.includes("email_code")) {
+          const { error: sendErr } = await signIn.mfa.sendEmailCode();
+          if (sendErr) {
+            setError(readError(sendErr, "Could not send the verification code."));
+            return;
+          }
+          setMfaMode("email");
+        } else if (strategies.includes("totp")) {
+          setMfaMode("totp");
+        } else {
+          setError(`Unsupported verification method: ${strategies.join(", ") || "none"}.`);
+          return;
+        }
+        setCode("");
+        setPendingVerification(true);
+        return;
       }
+
+      await activate(signIn, "Sign-in could not be completed");
     } catch (err) {
       setError("Something went wrong. Please try again.");
       console.error(err);
@@ -225,10 +299,16 @@ export default function AuthPage() {
               {/* ── Email verification step (sign-up only) ── */}
               <div className="mt-2">
                 <h1 className="text-xl font-semibold tracking-tight text-[#0e1d38]">
-                  Verify your email
+                  {mfaMode === "totp" ? "Two-step verification" : mfaMode === "email" ? "Verify it's you" : "Verify your email"}
                 </h1>
                 <p className="mt-1.5 text-sm text-[#5a6b86]">
-                  Enter the 6-digit code we sent to <span className="font-medium text-[#0e1d38]">{email}</span>.
+                  {mfaMode === "totp" ? (
+                    "Enter the 6-digit code from your authenticator app."
+                  ) : (
+                    <>
+                      Enter the 6-digit code we sent to <span className="font-medium text-[#0e1d38]">{email}</span>.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -266,6 +346,7 @@ export default function AuthPage() {
                   type="button"
                   onClick={() => {
                     setPendingVerification(false);
+                    setMfaMode(null);
                     setError(null);
                   }}
                   className="w-full text-center text-xs font-medium text-[#a8b4c4] hover:text-[#5a6b86]"
@@ -373,6 +454,9 @@ export default function AuthPage() {
                 {error && (
                   <p className="text-xs font-medium text-red-500">{error}</p>
                 )}
+
+                {/* Clerk bot protection renders its challenge here (required for custom flows) */}
+                <div id="clerk-captcha" />
 
                 {/* Submit */}
                 <button

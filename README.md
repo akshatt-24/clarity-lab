@@ -77,7 +77,7 @@ Tests: `pip install -r backend/requirements-dev.txt && pytest backend/tests`
 
 1. **Postgres:** create a [Neon](https://neon.tech) project; copy the connection string (`DATABASE_URL`).
 2. **Qdrant:** create a free [Qdrant Cloud](https://cloud.qdrant.io) cluster; set `QDRANT_URL` and `QDRANT_API_KEY` in your local `.env`, then run `python scripts/seed_qdrant.py` once.
-3. **Clerk:** create an application; note the publishable key, secret key and the Frontend API URL (this is `CLERK_ISSUER`, e.g. `https://example-12.clerk.accounts.dev`).
+3. **Clerk:** create an application; note the publishable key and the secret key. The backend only needs the publishable key (`CLERK_PUBLISHABLE_KEY`).
 4. **Backend on [Render](https://render.com):** New → Blueprint → select this repo (`render.yaml`), then fill in the environment variables. The free service sleeps when idle, so the first request after a pause takes about a minute.
 5. **Frontend on [Vercel](https://vercel.com):** import the repo, set *Root Directory* to `frontend`, and add `NEXT_PUBLIC_API_URL` (the Render URL), `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`.
 6. Back on Render, set `CORS_ORIGINS` to your Vercel URL and redeploy.
